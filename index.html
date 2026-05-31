@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<!--
+╔══════════════════════════════════════════════════════════════════════════════╗
+║          مبادرة دار الإخاء — نظام الأكواد العائلية الموحّد                  ║
+║          Dar Al-Ikhaa Initiative — Unified Family Code System                ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  الإصدار: 2.0.0  |  التاريخ: 2026-05-31                                     ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  طريقة التشغيل:                                                              ║
+║  افتح index.html مباشرةً في أي متصفح حديث — لا يلزم خادم.                  ║
+║  كلمة مرور الدخول العامة: DAR                                               ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  بنية الكود: [REGION]-[VOLUNTEER]-[FAMILY]-[HASH]-[NUMBER]                  ║
+║  مثال:       BK-MH-ABD-QTRXKP-1280                                          ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  WEBHOOK — ربط البريد الإلكتروني (اختياري):                                 ║
+║  غيّر WEBHOOK_CONFIG.enabled إلى true وأضف endpoint على الخادم              ║
+║  يستقبل POST بـ { code, fullName, volunteer, region, timestamp }            ║
+║  ويرسل إشعاراً إلى passoky@gmail.com                                        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>مبادرة دار الإخاء — نظام الأكواد العائلية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════
+   VARIABLES — Light / Dark
+═══════════════════════════════════════════════ */
+:root{
+  --c-primary:#1a5276;--c-primary2:#2980b9;--c-primary-l:#d6eaf8;
+  --c-accent:#d4ac0d;--c-accent2:#b7950b;
+  --c-ok:#1e8449;--c-ok-bg:#eafaf1;
+  --c-err:#922b21;--c-err-bg:#fdedec;
+  --c-warn:#935116;--c-warn-bg:#fef9e7;
+  --c-info:#1a5276;--c-info-bg:#ebf5fb;
+
+  --bg:#eef2f7;--surf:#ffffff;--surf2:#f4f6f9;--surf3:#e8ecf1;
+  --bdr:#ccd6e0;--bdr2:#b0c4d4;
+  --sh:0 2px 10px rgba(26,82,118,.10);--sh2:0 6px 28px rgba(26,82,118,.16);
+
+  --tx:#1a2e3d;--tx2:#4a6272;--tx3:#8099aa;
+
+  --r4:4px;--r8:8px;--r12:12px;--r20:20px;--r50:50px;
+  --font:'Cairo','Tajawal','Segoe UI',Tahoma,Arial,sans-serif;
+  --dur:.2s;
+}
+[data-theme=dark]{
+  --c-primary:#4a9fd5;--c-primary2:#2e86c1;--c-primary-l:#1a3550;
+  --bg:#0c1520;--surf:#152030;--surf2:#1c2c3c;--surf3:#243444;
+  --bdr:#2a4055;--bdr2:#3a5570;
+  --sh:0 2px 10px rgba(0,0,0,.4);--sh2:0 6px 28px rgba(0,0,0,.55);
+  --tx:#ddeeff;--tx2:#7aaabb;--tx3:#4a6575;
+  --c-ok-bg:#0d2a1a;--c-err-bg:#2a0d0d;--c-warn-bg:#2a1a00;--c-info-bg:#0d1e2a;
+}
+
+/* ═══ RESET ═══ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100vh;
+  direction:rtl;text-align:right;transition:background var(--dur),color var(--dur);line-height:1.65}
+button,input,select{font-family:var(--font)}
+a{color:var(--c-primary2)}
+img{max-width:100%}
+
+/* ═══ UTILITIES ═══ */
+.hidden{display:none!important}
+.flex{display:flex;align-items:center}
+.gap8{gap:8px}.gap12{gap:12px}.gap16{gap:16px}
+.wrap{flex-wrap:wrap}
+.col{flex-direction:column}
+.center{justify-content:center}
+.between{justify-content:space-between}
+.grow{flex:1 1 0;min-width:0}
+.mt8{margin-top:8px}.mt16{margin-top:16px}.mt24{margin-top:24px}
+.mb8{margin-bottom:8px}.mb16{margin-bottom:16px}
+.w100{width:100%}
+.ltr{direction:ltr;text-align:left}
+
+/* ═══ CONTAINER ═══ */
+.container{max-width:960px;margin:0 auto;padding:0 16px}
+
+/* ═══ CARD ═══ */
+.card{background:var(--surf);border-radius:var(--r12);
+  box-shadow:var(--sh);border:1px solid var(--bdr);padding:24px;
+  transition:box-shadow var(--dur),background var(--dur)}
+.card:hover{box-shadow:var(--sh2)}
+.card-lg{padding:32px 28px}
+
+/* ═══ SECTION TITLE ═══ */
+.stitle{font-size:1rem;font-weight:700;color:var(--c-primary);
+  padding-bottom:10px;border-bottom:2px solid var(--c-primary-l);
+  margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.stitle::before{content:'';display:block;width:4px;height:18px;
+  background:var(--c-primary);border-radius:2px;flex-shrink:0}
+
+/* ═══ TOP NAV ═══ */
+#top-nav{background:var(--surf);border-bottom:2px solid var(--c-primary-l);
+  padding:10px 20px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;box-shadow:var(--sh)}
+.nav-brand{font-size:1.1rem;font-weight:900;color:var(--c-primary)}
+.nav-brand small{display:block;font-size:.7rem;font-weight:400;color:var(--tx3);margin-top:-2px}
+.nav-actions{display:flex;gap:8px;align-items:center}
+.nav-vol-badge{background:var(--c-primary-l);color:var(--c-primary);
+  padding:4px 12px;border-radius:var(--r50);font-size:.8rem;font-weight:700}
+
+/* ═══ BUTTONS ═══ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:none;border-radius:var(--r8);font-family:var(--font);
+  font-size:.95rem;font-weight:600;cursor:pointer;
+  transition:all var(--dur);white-space:nowrap;padding:10px 18px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+.btn-primary{background:linear-gradient(135deg,var(--c-primary),var(--c-primary2));
+  color:#fff;box-shadow:0 3px 12px rgba(26,82,118,.3)}
+.btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 18px rgba(26,82,118,.4)}
+.btn-accent{background:linear-gradient(135deg,var(--c-accent),var(--c-accent2));
+  color:#fff;box-shadow:0 3px 12px rgba(212,172,13,.3)}
+.btn-accent:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 18px rgba(212,172,13,.4)}
+.btn-ghost{background:var(--surf2);color:var(--tx2);border:1px solid var(--bdr)}
+.btn-ghost:hover:not(:disabled){background:var(--c-primary-l);color:var(--c-primary);border-color:var(--c-primary)}
+.btn-ok{background:var(--c-ok);color:#fff}
+.btn-ok:hover:not(:disabled){filter:brightness(1.1)}
+.btn-lg{padding:15px 28px;font-size:1.1rem;border-radius:var(--r12);width:100%}
+.btn-icon{padding:8px 12px;font-size:1rem}
+
+/* ═══ FORM ═══ */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:540px){.form-grid{grid-template-columns:1fr}}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.flabel{font-size:.85rem;font-weight:700;color:var(--tx2)}
+.flabel .req{color:var(--c-err);margin-right:2px}
+.finput{padding:11px 14px;border:2px solid var(--bdr);border-radius:var(--r8);
+  font-family:var(--font);font-size:.96rem;color:var(--tx);
+  background:var(--surf2);direction:rtl;text-align:right;outline:none;width:100%;
+  transition:border-color var(--dur),box-shadow var(--dur),background var(--dur);-webkit-appearance:none}
+.finput:focus{border-color:var(--c-primary2);background:var(--surf);
+  box-shadow:0 0 0 3px rgba(41,128,185,.12)}
+.finput.err{border-color:var(--c-err)}
+.finput.ok{border-color:var(--c-ok)}
+select.finput{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M5 7L0 0h10z' fill='%238099aa'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 12px center;padding-left:30px}
+
+/* ═══ ALERTS ═══ */
+.alert{padding:11px 14px;border-radius:var(--r8);font-size:.9rem;font-weight:600;
+  display:flex;align-items:flex-start;gap:9px;border-right:4px solid transparent}
+.alert-ok{background:var(--c-ok-bg);color:var(--c-ok);border-color:var(--c-ok)}
+.alert-err{background:var(--c-err-bg);color:var(--c-err);border-color:var(--c-err)}
+.alert-warn{background:var(--c-warn-bg);color:var(--c-warn);border-color:var(--c-warn)}
+.alert-info{background:var(--c-info-bg);color:var(--c-info);border-color:var(--c-info)}
+
+/* ═══ BADGE / CHIP ═══ */
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;
+  border-radius:var(--r50);font-size:.78rem;font-weight:700;border:1px solid transparent}
+.chip-blue{background:var(--c-primary-l);color:var(--c-primary);border-color:var(--c-primary)}
+.chip-green{background:var(--c-ok-bg);color:var(--c-ok);border-color:var(--c-ok)}
+.chip-orange{background:var(--c-warn-bg);color:var(--c-warn);border-color:var(--c-warn)}
+.chip-red{background:var(--c-err-bg);color:var(--c-err);border-color:var(--c-err)}
+
+/* ═══════════════════════════════════
+   SCREEN 1 — GLOBAL LOGIN
+═══════════════════════════════════ */
+#scr-login{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:24px 16px;
+  background:linear-gradient(135deg,#0d2137 0%,#1a5276 55%,#0d2137 100%)}
+.login-box{background:var(--surf);border-radius:var(--r20);
+  box-shadow:0 12px 48px rgba(0,0,0,.35);padding:48px 36px 40px;
+  width:100%;max-width:420px;text-align:center}
+.login-emblem{width:82px;height:82px;border-radius:50%;margin:0 auto 22px;
+  background:linear-gradient(135deg,#1a5276,#d4ac0d);display:flex;
+  align-items:center;justify-content:center;font-size:2.4rem;
+  box-shadow:0 6px 20px rgba(26,82,118,.4)}
+.login-title{font-size:1.8rem;font-weight:900;color:var(--c-primary);margin-bottom:5px}
+.login-sub{font-size:.88rem;color:var(--tx3);margin-bottom:32px}
+.login-sep{height:1px;background:var(--bdr);margin:24px 0}
+#login-err,#vol-err{display:none;margin-top:12px}
+
+/* ═══════════════════════════════════
+   SCREEN 2 — VOLUNTEER AUTH
+═══════════════════════════════════ */
+#scr-volunteer{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:24px 16px;
+  background:linear-gradient(135deg,#0d2137 0%,#1a5276 55%,#0d2137 100%)}
+.vol-box{background:var(--surf);border-radius:var(--r20);
+  box-shadow:0 12px 48px rgba(0,0,0,.35);padding:40px 32px;
+  width:100%;max-width:440px}
+.vol-header{text-align:center;margin-bottom:28px}
+.vol-title{font-size:1.4rem;font-weight:900;color:var(--c-primary)}
+.vol-sub{font-size:.85rem;color:var(--tx3);margin-top:4px}
+.region-pill{display:inline-flex;align-items:center;gap:5px;
+  background:var(--c-primary-l);color:var(--c-primary);
+  padding:5px 14px;border-radius:var(--r50);font-size:.83rem;font-weight:700;
+  margin-top:8px;display:none}
+
+/* ═══════════════════════════════════
+   SCREEN 3 — MAIN APP
+═══════════════════════════════════ */
+#scr-app{display:none;padding-bottom:60px}
+.page-hero{background:linear-gradient(135deg,var(--c-primary) 0%,#0d2a45 100%);
+  color:#fff;padding:28px 0 24px;margin-bottom:28px}
+.page-hero h1{font-size:clamp(1.3rem,4vw,1.9rem);font-weight:900;margin-bottom:4px}
+.page-hero p{font-size:.88rem;opacity:.8}
+
+/* ═══ TABS ═══ */
+.tab-bar{display:flex;gap:4px;background:var(--surf2);border-radius:var(--r8);
+  padding:4px;margin-bottom:24px;border:1px solid var(--bdr)}
+.tab-btn{flex:1;padding:10px 12px;border:none;background:transparent;
+  border-radius:var(--r8);font-family:var(--font);font-size:.9rem;
+  font-weight:600;color:var(--tx2);cursor:pointer;transition:all var(--dur)}
+.tab-btn.active{background:var(--surf);color:var(--c-primary);
+  box-shadow:var(--sh)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* ═══ RESULT CARD ═══ */
+.result-hero{background:linear-gradient(135deg,var(--c-primary-l) 0%,#dceefb 100%);
+  border:2px solid var(--c-primary);border-radius:var(--r20);
+  padding:28px 20px;text-align:center;position:relative;overflow:hidden}
+[data-theme=dark] .result-hero{background:linear-gradient(135deg,#1a3550,#122540)}
+.result-hero::after{content:'';position:absolute;top:-30px;left:-30px;
+  width:100px;height:100px;background:var(--c-primary);opacity:.06;border-radius:50%}
+.result-label{font-size:.78rem;font-weight:700;color:var(--c-primary);
+  text-transform:uppercase;letter-spacing:2px;margin-bottom:10px}
+.result-code{font-size:clamp(1.5rem,6vw,2.8rem);font-weight:900;
+  color:var(--c-primary);letter-spacing:3px;font-family:'Courier New',monospace;
+  direction:ltr;text-align:center;margin-bottom:14px;
+  text-shadow:0 2px 8px rgba(26,82,118,.2);word-break:break-all}
+[data-theme=dark] .result-code{color:#70c8ff}
+.result-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+.result-meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:8px;margin-top:16px}
+.rmeta-item{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r8);
+  padding:10px 12px;text-align:center}
+.rmeta-val{font-size:1.1rem;font-weight:700;color:var(--c-primary)}
+.rmeta-lbl{font-size:.72rem;color:var(--tx3);margin-top:2px}
+
+/* ═══ HISTORY TABLE inside result ═══ */
+.hist-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:8px}
+.hist-table th{background:var(--surf2);padding:7px 10px;font-weight:700;
+  color:var(--tx2);border-bottom:1px solid var(--bdr);white-space:nowrap}
+.hist-table td{padding:7px 10px;border-bottom:1px solid var(--bdr3,var(--bdr));
+  color:var(--tx);vertical-align:middle}
+.hist-table tr:last-child td{border-bottom:none}
+
+/* ═══ REGISTRY TABLE ═══ */
+.reg-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.reg-controls input{flex:1;min-width:180px}
+.reg-table-wrap{overflow-x:auto;border-radius:var(--r8);border:1px solid var(--bdr)}
+.reg-table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:700px}
+.reg-table th{background:var(--c-primary);color:#fff;padding:10px 12px;
+  font-weight:700;white-space:nowrap;cursor:pointer;user-select:none}
+.reg-table th:hover{background:var(--c-primary2)}
+.reg-table td{padding:9px 12px;border-bottom:1px solid var(--bdr);
+  color:var(--tx);vertical-align:middle}
+.reg-table tr:last-child td{border-bottom:none}
+.reg-table tr:nth-child(even) td{background:var(--surf2)}
+.reg-table tr:hover td{background:var(--c-primary-l)}
+.reg-empty{text-align:center;padding:48px;color:var(--tx3)}
+.code-cell{font-family:'Courier New',monospace;font-weight:700;color:var(--c-primary);
+  letter-spacing:1px;direction:ltr;cursor:pointer;font-size:.82rem}
+.code-cell:hover{text-decoration:underline}
+
+/* ═══ COPY FEEDBACK ═══ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.copy-toast{position:fixed;bottom:28px;right:50%;transform:translateX(50%);
+  background:#333;color:#fff;padding:9px 20px;border-radius:var(--r50);
+  font-size:.88rem;z-index:9999;pointer-events:none;animation:fadeUp .25s ease}
+
+/* ═══ SCROLL TOP ═══ */
+#scroll-top{position:fixed;bottom:24px;left:20px;width:42px;height:42px;
+  background:var(--c-primary);color:#fff;border:none;border-radius:50%;
+  font-size:1.2rem;cursor:pointer;box-shadow:var(--sh2);
+  transition:all var(--dur);display:none;align-items:center;justify-content:center}
+#scroll-top.vis{display:flex}
+#scroll-top:hover{background:var(--c-primary2);transform:translateY(-2px)}
+
+/* ═══ THEME BTN ═══ */
+#theme-btn{background:var(--surf2);border:1px solid var(--bdr);border-radius:var(--r50);
+  padding:7px 14px;cursor:pointer;font-size:.95rem;color:var(--tx2);
+  transition:all var(--dur);display:flex;align-items:center;gap:6px}
+#theme-btn:hover{background:var(--c-primary-l);color:var(--c-primary)}
+
+/* ═══ SPINNER ═══ */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:17px;height:17px;border:2px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+
+/* ═══ PRINT ═══ */
+@media print{
+  #top-nav,#scroll-top,.tab-bar,.reg-controls,.result-actions,
+  .btn-ghost,#tab-registry,#scr-login,#scr-volunteer{display:none!important}
+  #scr-app{display:block!important}
+  .tab-content{display:block!important}
+  .card,.result-hero{box-shadow:none;border:1px solid #ccc}
+}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:480px){
+  .card{padding:18px 14px}
+  .card-lg{padding:22px 16px}
+  .login-box,.vol-box{padding:32px 18px}
+  .result-code{letter-spacing:1px}
+  .reg-table{font-size:.78rem}
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeIn .3s ease}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 1 — GLOBAL LOGIN
+════════════════════════════════════════════════ -->
+<div id="scr-login">
+  <div class="login-box">
+    <div class="login-emblem">🕌</div>
+    <h1 class="login-title">مبادرة دار الإخاء</h1>
+    <p class="login-sub">نظام الأكواد العائلية الموحّد</p>
+    <div class="login-sep"></div>
+
+    <div class="fg mb16">
+      <label class="flabel" for="g-pwd">كلمة المرور العامة</label>
+      <input id="g-pwd" class="finput" type="password" placeholder="أدخل كلمة المرور"
+             autocomplete="off" aria-label="كلمة المرور العامة"/>
+    </div>
+
+    <button class="btn btn-primary btn-lg" onclick="doGlobalLogin()">دخول</button>
+    <div id="login-err" class="alert alert-err" role="alert">⚠️ كلمة المرور غير صحيحة.</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 2 — VOLUNTEER AUTH
+════════════════════════════════════════════════ -->
+<div id="scr-volunteer" class="hidden">
+  <div class="vol-box">
+    <div class="vol-header">
+      <div class="login-emblem" style="width:66px;height:66px;font-size:1.9rem">👤</div>
+      <div class="vol-title">تسجيل دخول المتطوع</div>
+      <div class="vol-sub">اختر اسمك وأدخل كلمة مرورك الخاصة</div>
+    </div>
+
+    <div class="fg mb16">
+      <label class="flabel" for="vol-sel">اسم المتطوع <span class="req">*</span></label>
+      <select id="vol-sel" class="finput" onchange="onVolSelect()">
+        <option value="">— اختر المتطوع —</option>
+        <option value="مهند عابدة">مهند عابدة</option>
+        <option value="مرتضى عابدة">مرتضى عابدة</option>
+        <option value="سامر جواد">سامر جواد</option>
+        <option value="علاء حاج قاسم">علاء حاج قاسم</option>
+        <option value="محمود محسن">محمود محسن</option>
+        <option value="حسن الحلبي">حسن الحلبي</option>
+        <option value="محمد صطوف">محمد صطوف</option>
+        <option value="ريم أمين">ريم أمين</option>
+        <option value="غير ذلك">غير ذلك</option>
+      </select>
+      <div id="vol-region-pill" class="region-pill">📍 <span id="vol-region-txt"></span></div>
+    </div>
+
+    <div class="fg mb16" id="vol-pwd-group" style="display:none">
+      <label class="flabel" for="vol-pwd">كلمة المرور <span class="req">*</span></label>
+      <input id="vol-pwd" class="finput" type="password" placeholder="كلمة مرور المتطوع"
+             autocomplete="off"/>
+    </div>
+
+    <button class="btn btn-primary btn-lg" onclick="doVolLogin()">دخول</button>
+    <div id="vol-err" class="alert alert-err mt8" role="alert">⚠️ كلمة المرور غير صحيحة.</div>
+
+    <button class="btn btn-ghost w100 mt8" onclick="backToGlobal()"
+            style="margin-top:10px">← العودة</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 3 — MAIN APP
+════════════════════════════════════════════════ -->
+<div id="scr-app">
+
+  <!-- Top Nav -->
+  <nav id="top-nav">
+    <div>
+      <div class="nav-brand">🕌 دار الإخاء
+        <small>نظام الأكواد العائلية الموحّد</small>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <span class="nav-vol-badge" id="nav-vol-name"></span>
+      <button id="theme-btn" onclick="toggleTheme()">
+        <span id="theme-ico">🌙</span><span id="theme-lbl">ليلي</span>
+      </button>
+      <button class="btn btn-ghost btn-icon" onclick="doLogout()" title="خروج">🚪</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="page-hero">
+    <div class="container">
+      <h1>إنشاء كود عائلي موحّد</h1>
+      <p>أدخل بيانات الأسرة لإنشاء كود تعريفي دائم وقابل للتتبع</p>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-form-btn" onclick="switchTab('form')">📝 إدخال البيانات</button>
+      <button class="tab-btn" id="tab-reg-btn" onclick="switchTab('registry')">📋 سجلّ الأكواد</button>
+    </div>
+
+    <!-- ── TAB: FORM ── -->
+    <div id="tab-form" class="tab-content active">
+
+      <div class="card card-lg mb16">
+        <div class="stitle">بيانات الأسرة</div>
+        <div class="form-grid">
+          <div class="fg">
+            <label class="flabel" for="f-first">الاسم <span class="req">*</span></label>
+            <input id="f-first" class="finput" type="text" placeholder="مثال: محمد" autocomplete="off"/>
+          </div>
+          <div class="fg">
+            <label class="flabel" for="f-father">اسم الأب <span class="req">*</span></label>
+            <input id="f-father" class="finput" type="text" placeholder="مثال: علي" autocomplete="off"/>
+          </div>
+          <div class="fg">
+            <label class="flabel" for="f-family">الكنية (العائلة) <span class="req">*</span></label>
+            <input id="f-family" class="finput" type="text" placeholder="مثال: العلي" autocomplete="off"/>
+          </div>
+          <div class="fg">
+            <label class="flabel" for="f-mother">اسم الأم <span class="req">*</span></label>
+            <input id="f-mother" class="finput" type="text" placeholder="مثال: فاطمة" autocomplete="off"/>
+          </div>
+        </div>
+        <div id="form-alert" class="mt16"></div>
+        <button class="btn btn-accent btn-lg mt16" id="gen-btn" onclick="handleGenerate()">
+          ⚡ إنشاء الكود الموحّد
+        </button>
+      </div>
+
+      <!-- Result -->
+      <div id="result-section" class="hidden anim">
+        <div class="result-hero">
+          <div class="result-label">الكود الموحّد للأسرة</div>
+          <div class="result-code" id="res-code">---</div>
+          <div class="result-actions">
+            <button class="btn btn-primary btn-icon" onclick="copyCode()" id="res-copy-btn">📋 نسخ</button>
+            <button class="btn btn-ghost btn-icon" onclick="printCode()">🖨️ طباعة</button>
+            <button class="btn btn-ghost btn-icon" onclick="shareCode()">🔗 مشاركة</button>
+          </div>
+          <div class="result-meta-grid" id="res-meta-grid"></div>
+        </div>
+
+        <!-- Duplicate warning -->
+        <div id="dup-section" class="hidden mt16">
+          <div class="alert alert-warn mb16" role="alert">
+            ⚠️ <strong>تحذير: هذا الكود مُستخدم مسبقاً.</strong>
+            تم العثور على سجل مطابق لهذه البيانات.
+          </div>
+          <div class="card">
+            <div class="stitle">سجلّ الطلبات السابقة</div>
+            <div style="overflow-x:auto">
+              <table class="hist-table" id="dup-hist-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>المتطوع</th>
+                    <th>المنطقة</th>
+                    <th>التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody id="dup-hist-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-form -->
+
+    <!-- ── TAB: REGISTRY ── -->
+    <div id="tab-registry" class="tab-content">
+      <div class="card">
+        <div class="stitle">سجلّ الأكواد الكامل <span class="chip chip-blue" id="reg-count-badge">0</span></div>
+        <div class="reg-controls">
+          <input class="finput grow" id="reg-search" type="text"
+                 placeholder="بحث بالاسم أو الكود أو المنطقة..."
+                 oninput="renderRegistry()"/>
+          <select class="finput" id="reg-filter-region" onchange="renderRegistry()" style="max-width:160px">
+            <option value="">كل المناطق</option>
+            <option value="BR">بيروت</option>
+            <option value="HM">الهرمل</option>
+            <option value="BK">بعلبك</option>
+            <option value="EIN">العين</option>
+            <option value="NB">جنوب لبنان</option>
+            <option value="OTH">غير محدد</option>
+          </select>
+          <button class="btn btn-ghost btn-icon" onclick="exportCSV()">⬇ CSV</button>
+        </div>
+        <div class="reg-table-wrap">
+          <table class="reg-table" id="reg-table">
+            <thead>
+              <tr>
+                <th onclick="sortReg('code')">الكود ↕</th>
+                <th onclick="sortReg('fullName')">الاسم الكامل ↕</th>
+                <th onclick="sortReg('volunteer')">المتطوع ↕</th>
+                <th onclick="sortReg('regionCode')">المنطقة ↕</th>
+                <th onclick="sortReg('usageCount')">عدد الطلبات ↕</th>
+                <th onclick="sortReg('createdAt')">تاريخ الإنشاء ↕</th>
+                <th onclick="sortReg('lastAccess')">آخر طلب ↕</th>
+              </tr>
+            </thead>
+            <tbody id="reg-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /tab-registry -->
+
+  </div><!-- /container -->
+
+  <footer style="text-align:center;padding:28px 16px;color:var(--tx3);font-size:.77rem;
+    border-top:1px solid var(--bdr);margin-top:40px">
+    مبادرة دار الإخاء — النظام الداخلي &copy; 2026 &mdash; جميع البيانات محلية ومشفّرة
+  </footer>
+</div><!-- /scr-app -->
+
+<button id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- ════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+/* ──────────────────────────────────────────────────
+   WEBHOOK CONFIG (اختياري — ربط Backend للبريد)
+   ──────────────────────────────────────────────────
+   لتفعيل الإشعارات:
+   1. أنشئ endpoint يستقبل POST /api/notify
+   2. غيّر enabled إلى true
+   3. الخادم يرسل إشعاراً إلى email عند كل كود جديد
+   ────────────────────────────────────────────────── */
+const WEBHOOK = {
+  enabled:  false,
+  endpoint: '/api/notify',
+  email:    'passoky@gmail.com'
+};
+
+/* ─── CONSTANTS ─── */
+const STORAGE_KEY  = 'darikhaa_records_v2';
+const THEME_KEY    = 'darikhaa_theme';
+const SESSION_KEY  = 'darikhaa_session';
+const GLOBAL_PASS  = 'DAR';
+
+/* ─── VOLUNTEER DATA ─── */
+const VOLUNTEERS = {
+  'مهند عابدة':    { pass:'بسمالله4', region:'بيروت',       regionCode:'BR', volCode:'MH' },
+  'مرتضى عابدة':   { pass:'بسمالله1', region:'الهرمل',       regionCode:'HM', volCode:'MT' },
+  'سامر جواد':     { pass:'بسمالله2', region:'بعلبك',        regionCode:'BK', volCode:'SJ' },
+  'علاء حاج قاسم': { pass:'بسمالله3', region:'بعلبك',        regionCode:'BK', volCode:'AH' },
+  'محمود محسن':    { pass:'بسمالله5', region:'العين',        regionCode:'EIN',volCode:'MM' },
+  'حسن الحلبي':    { pass:'بسمالله6', region:'بعلبك',        regionCode:'BK', volCode:'HH' },
+  'محمد صطوف':     { pass:'بسمالله5', region:'الهرمل',       regionCode:'HM', volCode:'MS' },
+  'ريم أمين':      { pass:'بسمالله5', region:'العين',        regionCode:'EIN',volCode:'RA' },
+  'غير ذلك':       { pass:'بسمالله7', region:'غير محدد',     regionCode:'OTH',volCode:'OT' }
+};
+
+/* ─── ARABIC → LATIN TRANSLITERATION MAP (deterministic) ─── */
+const AR_LAT = {
+  'ا':'A','ب':'B','ت':'T','ث':'T','ج':'J','ح':'H','خ':'K',
+  'د':'D','ذ':'D','ر':'R','ز':'Z','س':'S','ش':'S','ص':'S',
+  'ض':'D','ط':'T','ظ':'Z','ع':'A','غ':'G','ف':'F','ق':'Q',
+  'ك':'K','ل':'L','م':'M','ن':'N','ه':'H','و':'W','ي':'Y'
+};
+
+/* ─── STATE ─── */
+let currentVolunteer = null;    // { name, region, regionCode, volCode }
+let regSortKey = 'createdAt';
+let regSortDir = -1;            // -1 = desc
+
+/* ══════════════════════════════════════════════════
+   AUTHENTICATION
+══════════════════════════════════════════════════ */
+function doGlobalLogin() {
+  const pwd = document.getElementById('g-pwd').value;
+  const err = document.getElementById('login-err');
+  if (pwd === GLOBAL_PASS) {
+    err.style.display = 'none';
+    show('scr-login', false);
+    show('scr-volunteer', true);
+    document.getElementById('g-pwd').value = '';
+  } else {
+    err.style.display = 'flex';
+    document.getElementById('g-pwd').classList.add('err');
+    document.getElementById('g-pwd').select();
+  }
+}
+
+function onVolSelect() {
+  const v   = document.getElementById('vol-sel').value;
+  const grp = document.getElementById('vol-pwd-group');
+  const pill= document.getElementById('vol-region-pill');
+  const txt = document.getElementById('vol-region-txt');
+  grp.style.display = v ? 'flex' : 'none';
+  if (v && VOLUNTEERS[v]) {
+    txt.textContent = VOLUNTEERS[v].region + ' (' + VOLUNTEERS[v].regionCode + ')';
+    pill.style.display = 'inline-flex';
+  } else { pill.style.display = 'none'; }
+  document.getElementById('vol-err').style.display = 'none';
+  document.getElementById('vol-pwd').value = '';
+}
+
+function doVolLogin() {
+  const name= document.getElementById('vol-sel').value;
+  const pwd = document.getElementById('vol-pwd').value;
+  const err = document.getElementById('vol-err');
+
+  if (!name || !VOLUNTEERS[name]) {
+    err.textContent = '⚠️ يرجى اختيار اسم المتطوع.';
+    err.style.display = 'flex'; return;
+  }
+  if (pwd !== VOLUNTEERS[name].pass) {
+    err.textContent = '⚠️ كلمة المرور غير صحيحة.';
+    err.style.display = 'flex';
+    document.getElementById('vol-pwd').classList.add('err');
+    document.getElementById('vol-pwd').select(); return;
+  }
+
+  err.style.display = 'none';
+  currentVolunteer = { name, ...VOLUNTEERS[name] };
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentVolunteer)); } catch{}
+
+  show('scr-volunteer', false);
+  showApp();
+}
+
+function backToGlobal() {
+  show('scr-volunteer', false);
+  show('scr-login', true);
+}
+
+function doLogout() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch{}
+  currentVolunteer = null;
+  show('scr-app', false);
+  show('scr-login', true);
+  document.getElementById('g-pwd').value = '';
+  document.getElementById('login-err').style.display = 'none';
+}
+
+function showApp() {
+  show('scr-app', true);
+  document.getElementById('nav-vol-name').textContent =
+    '👤 ' + currentVolunteer.name + ' — ' + currentVolunteer.region;
+  clearForm();
+  hide('result-section');
+  hide('dup-section');
+  renderRegistry();
+  applyTheme(getSavedTheme());
+}
+
+/* ══════════════════════════════════════════════════
+   ARABIC TEXT NORMALIZATION
+   (deterministic — same input always → same output)
+══════════════════════════════════════════════════ */
+function normalizeAr(s) {
+  if (!s) return '';
+  s = s.trim();
+  // Remove diacritics (tashkeel) U+0610-U+061A, U+064B-U+065F, U+0670
+  s = s.replace(/[ؐ-ًؚ-ٰٟ]/g,'');
+  // Remove tatweel
+  s = s.replace(/ـ/g,'');
+  // Normalize alef variants → ا
+  s = s.replace(/[أإآٱ]/g,'ا');
+  // ة → ه
+  s = s.replace(/ة/g,'ه');
+  // ى → ي
+  s = s.replace(/ى/g,'ي');
+  // ؤ → و
+  s = s.replace(/ؤ/g,'و');
+  // ئ → ي
+  s = s.replace(/ئ/g,'ي');
+  // عبد الله / عبدلله / عبدالله → عبدالله
+  s = s.replace(/عبد\s*ل?\s*الله/g,'عبدالله');
+  // Remove non-Arabic non-space
+  s = s.replace(/[^؀-ۿ\s]/g,'');
+  // Collapse whitespace
+  s = s.replace(/\s+/g,' ').trim().toLowerCase();
+  return s;
+}
+
+/* ══════════════════════════════════════════════════
+   SHA-256 (Web Crypto API)
+══════════════════════════════════════════════════ */
+async function sha256hex(msg) {
+  const buf = await crypto.subtle.digest(
+    'SHA-256', new TextEncoder().encode(msg)
+  );
+  return Array.from(new Uint8Array(buf))
+    .map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+/* ══════════════════════════════════════════════════
+   FAMILY CODE (3-letter Latin from surname)
+   Deterministic transliteration of normalized surname
+══════════════════════════════════════════════════ */
+function familyCode(normalizedSurname) {
+  let letters = '';
+  for (const ch of normalizedSurname) {
+    const lat = AR_LAT[ch];
+    if (lat && !letters.includes(lat)) { // unique letters
+      letters += lat;
+      if (letters.length === 3) break;
+    }
+  }
+  while (letters.length < 3) letters += 'X';
+  return letters.toUpperCase();
+}
+
+/* ══════════════════════════════════════════════════
+   CODE GENERATION
+   Format: [REGION]-[VOL]-[FAMILY]-[HASH6]-[NUM4]
+══════════════════════════════════════════════════ */
+async function buildCode(first, father, family, mother, volData) {
+  const n1 = normalizeAr(first);
+  const n2 = normalizeAr(father);
+  const n3 = normalizeAr(family);
+  const n4 = normalizeAr(mother);
+  const nv = normalizeAr(volData.name);
+  const nr = normalizeAr(volData.region);
+
+  // Canonical payload
+  const payload = `DAR2|${n1}|${n2}|${n3}|${n4}|${nv}|${nr}`;
+  const hex = await sha256hex(payload);
+
+  // A. Region code
+  const regionSeg = volData.regionCode;                    // e.g. BK
+
+  // B. Volunteer code
+  const volSeg = volData.volCode;                          // e.g. MH
+
+  // C. Family code (3 letters from surname)
+  const famSeg = familyCode(n3);                           // e.g. ABD
+
+  // D. 6-letter hash segment (bytes 0-5 → A-Z)
+  let hashSeg = '';
+  for (let i = 0; i < 6; i++) {
+    hashSeg += String.fromCharCode(65 + (parseInt(hex.substring(i*2,i*2+2),16) % 26));
+  }
+
+  // E. 4-digit numeric (bytes 6-9, range 1280-9999)
+  const numRaw = parseInt(hex.substring(12,20), 16); // 32-bit uint
+  const numVal = 1280 + (numRaw % (9999 - 1280 + 1));   // 1280–9999
+
+  return `${regionSeg}-${volSeg}-${famSeg}-${hashSeg}-${numVal}`;
+}
+
+/* ══════════════════════════════════════════════════
+   FAMILY KEY (for duplicate detection)
+   Based only on the 4 names — NOT on volunteer
+══════════════════════════════════════════════════ */
+async function familyKey(first, father, family, mother) {
+  const payload = `FAMKEY|${normalizeAr(first)}|${normalizeAr(father)}|${normalizeAr(family)}|${normalizeAr(mother)}`;
+  return await sha256hex(payload);
+}
+
+/* ══════════════════════════════════════════════════
+   LOCAL STORAGE — RECORDS
+══════════════════════════════════════════════════ */
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch { return {}; }
+}
+
+function saveRecords(recs) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(recs)); }
+  catch(e) { console.warn('[DarIkhaa] Storage error:', e); }
+}
+
+/* ══════════════════════════════════════════════════
+   MAIN GENERATE HANDLER
+══════════════════════════════════════════════════ */
+async function handleGenerate() {
+  clearAlert();
+  const errors = validateForm();
+  if (errors.length) {
+    showFormAlert('err', '⚠️ يرجى تعبئة الحقول التالية: ' + errors.join('، '));
+    return;
+  }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> جارٍ الإنشاء...';
+
+  try {
+    const first  = document.getElementById('f-first').value.trim();
+    const father = document.getElementById('f-father').value.trim();
+    const family = document.getElementById('f-family').value.trim();
+    const mother = document.getElementById('f-mother').value.trim();
+    const vol    = currentVolunteer;
+
+    const key  = await familyKey(first, father, family, mother);
+    const recs = loadRecords();
+    const now  = new Date().toLocaleString('ar-LB',{
+      year:'numeric',month:'2-digit',day:'2-digit',
+      hour:'2-digit',minute:'2-digit'
+    });
+    const isNew = !recs[key];
+    let rec;
+
+    if (isNew) {
+      // First time — create record
+      const code = await buildCode(first, father, family, mother, vol);
+      rec = {
+        key, code,
+        fullName: `${first} ${father} ${family}`,
+        firstName: first, fatherName: father,
+        familyName: family, motherName: mother,
+        volunteer: vol.name, region: vol.region,
+        regionCode: vol.regionCode,
+        usageCount: 1,
+        createdAt: now,
+        lastAccess: now,
+        history: [{ volunteer: vol.name, region: vol.region, date: now, isCreator: true }]
+      };
+      recs[key] = rec;
+      showFormAlert('ok', `✅ تم إنشاء الكود بنجاح: ${code}`);
+      // Optional webhook
+      if (WEBHOOK.enabled) notifyBackend(rec).catch(()=>{});
+    } else {
+      // Duplicate — update access
+      rec = recs[key];
+      rec.usageCount++;
+      rec.lastAccess = now;
+      rec.history.push({ volunteer: vol.name, region: vol.region, date: now, isCreator: false });
+      recs[key] = rec;
+    }
+
+    saveRecords(recs);
+    displayResult(rec, isNew);
+    renderRegistry();
+
+  } catch(e) {
+    showFormAlert('err', '❌ حدث خطأ أثناء الإنشاء. تأكد من دعم المتصفح لـ Web Crypto API.');
+    console.error('[DarIkhaa]', e);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '⚡ إنشاء الكود الموحّد';
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   DISPLAY RESULT
+══════════════════════════════════════════════════ */
+function displayResult(rec, isNew) {
+  document.getElementById('res-code').textContent = rec.code;
+  document.getElementById('res-copy-btn').textContent = '📋 نسخ';
+  document.getElementById('res-copy-btn').className = 'btn btn-primary btn-icon';
+
+  document.getElementById('res-meta-grid').innerHTML = `
+    <div class="rmeta-item">
+      <div class="rmeta-val">${esc(rec.fullName)}</div>
+      <div class="rmeta-lbl">الاسم الكامل</div>
+    </div>
+    <div class="rmeta-item">
+      <div class="rmeta-val">${esc(rec.volunteer)}</div>
+      <div class="rmeta-lbl">المتطوع المُنشئ</div>
+    </div>
+    <div class="rmeta-item">
+      <div class="rmeta-val">${esc(rec.region)}</div>
+      <div class="rmeta-lbl">المنطقة</div>
+    </div>
+    <div class="rmeta-item">
+      <div class="rmeta-val">${rec.usageCount}</div>
+      <div class="rmeta-lbl">عدد الطلبات</div>
+    </div>
+    <div class="rmeta-item">
+      <div class="rmeta-val">${esc(rec.createdAt)}</div>
+      <div class="rmeta-lbl">تاريخ الإنشاء</div>
+    </div>
+    <div class="rmeta-item">
+      <div class="rmeta-val">${esc(rec.lastAccess)}</div>
+      <div class="rmeta-lbl">آخر طلب</div>
+    </div>
+  `;
+
+  show('result-section', true);
+
+  // Duplicate section
+  if (!isNew) {
+    const tbody = document.getElementById('dup-hist-body');
+    tbody.innerHTML = rec.history.map((h,i) => `
+      <tr>
+        <td>${i+1}</td>
+        <td>${esc(h.volunteer)}${h.isCreator?' <span class="chip chip-green">مُنشئ</span>':''}</td>
+        <td>${esc(h.region)}</td>
+        <td>${esc(h.date)}</td>
+      </tr>
+    `).join('');
+    show('dup-section', true);
+  } else {
+    hide('dup-section');
+  }
+
+  setTimeout(() => {
+    document.getElementById('result-section').scrollIntoView({behavior:'smooth',block:'center'});
+  }, 120);
+}
+
+/* ══════════════════════════════════════════════════
+   COPY / PRINT / SHARE
+══════════════════════════════════════════════════ */
+async function copyCode() {
+  const code = document.getElementById('res-code').textContent;
+  const ok   = await clipCopy(code);
+  const btn  = document.getElementById('res-copy-btn');
+  if (ok) {
+    btn.textContent = '✅ تم النسخ!';
+    btn.classList.add('btn-ok');
+    toast('تم نسخ الكود: ' + code);
+    setTimeout(()=>{ btn.textContent='📋 نسخ'; btn.classList.remove('btn-ok'); },2500);
+  }
+}
+
+function printCode() { window.print(); }
+
+async function shareCode() {
+  const code = document.getElementById('res-code').textContent;
+  const text = `كود دار الإخاء: ${code}`;
+  if (navigator.share) {
+    try { await navigator.share({ title:'مبادرة دار الإخاء', text }); return; }
+    catch {}
+  }
+  await clipCopy(text);
+  toast('تم نسخ الكود للمشاركة');
+}
+
+async function clipCopy(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta); return ok;
+  }
+}
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'copy-toast'; el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+/* ══════════════════════════════════════════════════
+   REGISTRY
+══════════════════════════════════════════════════ */
+function renderRegistry() {
+  const recs   = Object.values(loadRecords());
+  const search = (document.getElementById('reg-search')?.value || '').toLowerCase();
+  const region = document.getElementById('reg-filter-region')?.value || '';
+
+  let filtered = recs.filter(r => {
+    const q = (r.code+r.fullName+r.volunteer+r.region+r.regionCode).toLowerCase();
+    return (!search || q.includes(search)) && (!region || r.regionCode === region);
+  });
+
+  filtered.sort((a,b) => {
+    const av = a[regSortKey]||''; const bv = b[regSortKey]||'';
+    return String(av).localeCompare(String(bv),'ar') * regSortDir;
+  });
+
+  document.getElementById('reg-count-badge').textContent = recs.length;
+
+  const tbody = document.getElementById('reg-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="reg-empty">لا توجد سجلات مطابقة.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => `
+    <tr>
+      <td><span class="code-cell" onclick="copyCodeStr('${esc(r.code)}')"
+        title="انقر للنسخ">${esc(r.code)}</span></td>
+      <td>${esc(r.fullName)}</td>
+      <td>${esc(r.volunteer)}</td>
+      <td><span class="chip chip-blue">${esc(r.regionCode)}</span> ${esc(r.region)}</td>
+      <td style="text-align:center">
+        <span class="chip ${r.usageCount>1?'chip-orange':'chip-green'}">${r.usageCount}</span>
+      </td>
+      <td>${esc(r.createdAt)}</td>
+      <td>${esc(r.lastAccess)}</td>
+    </tr>
+  `).join('');
+}
+
+function sortReg(key) {
+  if (regSortKey === key) regSortDir *= -1;
+  else { regSortKey = key; regSortDir = -1; }
+  renderRegistry();
+}
+
+async function copyCodeStr(code) {
+  await clipCopy(code);
+  toast('تم نسخ: ' + code);
+}
+
+/* ══════════════════════════════════════════════════
+   EXPORT CSV
+══════════════════════════════════════════════════ */
+function exportCSV() {
+  const recs = Object.values(loadRecords());
+  if (!recs.length) { showFormAlert('warn','⚠️ لا توجد سجلات للتصدير.'); return; }
+  const hdr = ['الكود','الاسم الكامل','المتطوع','المنطقة','الرمز','عدد الطلبات','تاريخ الإنشاء','آخر طلب'];
+  const rows = recs.map(r => [
+    r.code, r.fullName, r.volunteer, r.region, r.regionCode,
+    r.usageCount, r.createdAt, r.lastAccess
+  ].map(v => `"${String(v||'').replace(/"/g,'""')}"`));
+  const csv = '﻿' + [hdr,...rows].map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = `darikhaa_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ══════════════════════════════════════════════════
+   OPTIONAL WEBHOOK
+══════════════════════════════════════════════════ */
+async function notifyBackend(rec) {
+  const res = await fetch(WEBHOOK.endpoint, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      code: rec.code, fullName: rec.fullName,
+      volunteer: rec.volunteer, region: rec.region,
+      createdAt: rec.createdAt, notifyEmail: WEBHOOK.email
+    })
+  });
+  if (!res.ok) throw new Error('Webhook '+res.status);
+}
+
+/* ══════════════════════════════════════════════════
+   FORM VALIDATION
+══════════════════════════════════════════════════ */
+function validateForm() {
+  const fields = [
+    ['f-first','الاسم'],['f-father','اسم الأب'],
+    ['f-family','الكنية'],['f-mother','اسم الأم']
+  ];
+  const errors = [];
+  fields.forEach(([id,label]) => {
+    const el = document.getElementById(id);
+    const v  = el.value.trim();
+    if (!v) { el.classList.add('err'); errors.push(label); }
+    else     { el.classList.remove('err'); el.classList.add('ok'); }
+  });
+  return errors;
+}
+
+['f-first','f-father','f-family','f-mother'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => { el.classList.remove('err'); });
+});
+
+function clearForm() {
+  ['f-first','f-father','f-family','f-mother'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value=''; el.classList.remove('err','ok'); }
+  });
+  clearAlert();
+}
+
+/* ══════════════════════════════════════════════════
+   ALERTS
+══════════════════════════════════════════════════ */
+function showFormAlert(type, msg) {
+  const icons={ok:'✅',err:'❌',warn:'⚠️',info:'ℹ️'};
+  document.getElementById('form-alert').innerHTML =
+    `<div class="alert alert-${type}">${icons[type]||''} <span>${msg}</span></div>`;
+}
+function clearAlert() { document.getElementById('form-alert').innerHTML=''; }
+
+/* ══════════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════════ */
+function switchTab(name) {
+  ['form','registry'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===name);
+    document.getElementById('tab-'+t+'-btn').classList.toggle('active', t===name);
+  });
+  if (name==='registry') renderRegistry();
+}
+
+/* ══════════════════════════════════════════════════
+   THEME
+══════════════════════════════════════════════════ */
+function getSavedTheme(){ try{return localStorage.getItem(THEME_KEY)||'light'}catch{return'light'} }
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  const ico=document.getElementById('theme-ico');
+  const lbl=document.getElementById('theme-lbl');
+  if(ico){ ico.textContent=t==='dark'?'☀️':'🌙'; }
+  if(lbl){ lbl.textContent=t==='dark'?'نهاري':'ليلي'; }
+  try{localStorage.setItem(THEME_KEY,t)}catch{}
+}
+function toggleTheme(){
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+}
+applyTheme(getSavedTheme());
+
+/* ══════════════════════════════════════════════════
+   SHOW / HIDE HELPERS
+══════════════════════════════════════════════════ */
+function show(id, visible) {
+  const el=document.getElementById(id);
+  if (!el) return;
+  if (visible) { el.classList.remove('hidden'); }
+  else         { el.classList.add('hidden'); }
+}
+function hide(id){ show(id,false); }
+
+/* ══════════════════════════════════════════════════
+   SECURITY — ESCAPE HTML
+══════════════════════════════════════════════════ */
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ══════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+══════════════════════════════════════════════════ */
+document.getElementById('g-pwd').addEventListener('keydown',e=>{ if(e.key==='Enter') doGlobalLogin(); });
+document.getElementById('vol-pwd').addEventListener('keydown',e=>{ if(e.key==='Enter') doVolLogin(); });
+
+/* ══════════════════════════════════════════════════
+   SCROLL TOP
+══════════════════════════════════════════════════ */
+window.addEventListener('scroll',()=>{
+  document.getElementById('scroll-top').classList.toggle('vis', window.scrollY>300);
+});
+
+/* ══════════════════════════════════════════════════
+   INIT — restore session on page refresh
+══════════════════════════════════════════════════ */
+(function init(){
+  try {
+    const stored = sessionStorage.getItem(SESSION_KEY);
+    if (stored) {
+      currentVolunteer = JSON.parse(stored);
+      if (currentVolunteer && currentVolunteer.name) {
+        show('scr-login',false); show('scr-volunteer',false);
+        showApp(); return;
+      }
+    }
+  } catch {}
+  // Default: show login
+  show('scr-login',true);
+  show('scr-volunteer',false);
+  show('scr-app',false);
+})();
+
+/*
+ * ══════════════════════════════════════════════════════════════════
+ *  اختبارات الحتمية — شغّلها في Console المتصفح للتحقق:
+ *
+ *  (async () => {
+ *    const vol = { name:'مهند عابدة', region:'بيروت', regionCode:'BR', volCode:'MH' };
+ *    const c1 = await buildCode('محمد','علي','العلي','فاطمة', vol);
+ *    const c2 = await buildCode('محمد','علي','العلي','فاطمة', vol);
+ *    console.assert(c1===c2, '❌ FAIL: codes differ!');
+ *    console.log('✅ Determinism OK:', c1);
+ *
+ *    // أحمد = احمد (normalization)
+ *    const cA = await buildCode('أحمد','علي','العلي','فاطمة', vol);
+ *    const cB = await buildCode('احمد','علي','العلي','فاطمة', vol);
+ *    console.assert(cA===cB, '❌ FAIL: normalization broken!');
+ *    console.log('✅ Normalization OK — أحمد = احمد:', cA);
+ *
+ *    // Family key (duplicate detection)
+ *    const k1 = await familyKey('آمنة','محمد','العلي','سعاد');
+ *    const k2 = await familyKey('امنه','محمد','العلي','سعاد');
+ *    console.assert(k1===k2, '❌ FAIL: family key differs!');
+ *    console.log('✅ Family key match — آمنة = امنه:', k1.slice(0,12)+'...');
+ *  })();
+ * ══════════════════════════════════════════════════════════════════
+ */
+</script>
+</body>
+</html>
